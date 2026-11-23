@@ -5,6 +5,10 @@ import '../../features/auth/presentation/providers/auth_provider.dart';
 import '../../features/auth/presentation/screens/acesso_bloqueado_screen.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/onboarding_screen.dart';
+import '../../features/pacientes/models/paciente_model.dart';
+import '../../features/pacientes/presentation/screens/anamnese_screen.dart';
+import '../../features/pacientes/presentation/screens/paciente_form_screen.dart';
+import '../../features/pacientes/presentation/screens/pacientes_list_screen.dart';
 
 class _RouterNotifier extends ChangeNotifier {
   final Ref _ref;
@@ -24,34 +28,24 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       final authState = ref.read(authProvider);
       final location = state.matchedLocation;
 
-      // 1. Ainda verificando sessão inicial
       if (authState.isLoading && location == '/splash') {
         return null;
       }
-
-      // 2. Não autenticado -> vai para Login
       if (!authState.isLoggedIn) {
         return location == '/login' ? null : '/login';
       }
-
-      // 3. Autenticado, mas ainda não configurou o consultório -> vai para Onboarding
       if (authState.perfil == null) {
         return location == '/onboarding' ? null : '/onboarding';
       }
-
-      // 4. Assinatura bloqueada -> vai para tela de bloqueio
       if (authState.perfil!.clinica.isBloqueada) {
         return location == '/bloqueado' ? null : '/bloqueado';
       }
-
-      // 5. Tudo liberado -> se estava em rotas de auth/splash, vai para Home
       if (location == '/splash' ||
           location == '/login' ||
           location == '/onboarding' ||
           location == '/bloqueado') {
         return '/home';
       }
-
       return null;
     },
     routes: [
@@ -69,69 +63,25 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/bloqueado',
         builder: (_, __) => const AcessoBloqueadoScreen(),
       ),
+      GoRoute(path: '/home', builder: (_, __) => const PacientesListScreen()),
       GoRoute(
-        path: '/home',
-        builder: (context, state) => const _HomePlaceholderScreen(),
+        path: '/pacientes/novo',
+        builder: (_, __) => const PacienteFormScreen(),
+      ),
+      GoRoute(
+        path: '/pacientes/:id/editar',
+        builder: (_, state) {
+          final paciente = state.extra as PacienteModel?;
+          return PacienteFormScreen(pacienteEdicao: paciente);
+        },
+      ),
+      GoRoute(
+        path: '/pacientes/:id/anamnese',
+        builder: (_, state) {
+          final paciente = state.extra as PacienteModel;
+          return AnamneseScreen(paciente: paciente);
+        },
       ),
     ],
   );
 });
-
-/// Tela inicial temporária apenas para validar o tema dinâmico e os dados da Etapa 1
-class _HomePlaceholderScreen extends ConsumerWidget {
-  const _HomePlaceholderScreen();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final perfil = ref.watch(authProvider).perfil;
-
-    // Evita erro de null durante o frame de transição do logout
-    if (perfil == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    }
-
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Theme.of(context).colorScheme.primary,
-        foregroundColor: Colors.white,
-        title: Text(perfil.clinica.nome),
-        actions: [
-          IconButton(
-            tooltip: 'Sair',
-            icon: const Icon(Icons.logout),
-            onPressed: () => ref.read(authProvider.notifier).logout(),
-          ),
-        ],
-      ),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.check_circle_outline,
-                size: 64,
-                color: Theme.of(context).colorScheme.primary,
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'Bem-vindo(a), ${perfil.nome}!',
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text('${perfil.cro} • ${perfil.especialidades.join(", ")}'),
-              const SizedBox(height: 4),
-              Text(
-                perfil.enderecoConsultorio,
-                style: const TextStyle(color: Color(0xFF64748B)),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}

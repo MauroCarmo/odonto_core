@@ -128,4 +128,31 @@ class AppValidators {
     }
     return null;
   }
+
+  static DateTime? parseDataBr(String? value) {
+    if (value == null || value.trim().isEmpty) return null;
+    final partes = value.trim().split('/');
+    if (partes.length != 3) return null;
+
+    final dia = int.tryParse(partes[0]);
+    final mes = int.tryParse(partes[1]);
+    final ano = int.tryParse(partes[2]);
+    if (dia == null || mes == null || ano == null) return null;
+    if (ano < 1900 || ano > DateTime.now().year) return null;
+
+    final data = DateTime(ano, mes, dia);
+    if (data.year != ano || data.month != mes || data.day != dia) return null;
+    if (data.isAfter(DateTime.now())) return null;
+    return data;
+  }
+
+  static String? dataNascimento(String? value, {bool isObrigatorio = false}) {
+    if (value == null || value.trim().isEmpty) {
+      return isObrigatorio ? 'A data de nascimento é obrigatória.' : null;
+    }
+    if (parseDataBr(value) == null) {
+      return 'Data inválida. Use DD/MM/AAAA.';
+    }
+    return null;
+  }
 }
